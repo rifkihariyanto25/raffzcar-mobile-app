@@ -1,7 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.example.raffzcarlagi">
+    <uses-permission android:name="android.permission.INTERNET"/>
    <application
-        android:label="raffzcarlagi"
+        android:label="RAFFZ CAR"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
