@@ -27,3 +27,7 @@ flutter run
 ## Notes
 
 - The admin panel and API are available in [raffzcar-admin-panel](https://github.com/rifkihariyanto25/raffzcar-admin-panel).
+
+## License
+
+Copyright (c) 2025 RAFFZ Project. All rights reserved. See [LICENSE](LICENSE). Contact: [Rifki Aditya Hariyanto](https://github.com/rifkihariyanto25).
