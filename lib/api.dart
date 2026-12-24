@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'models.dart';
 
@@ -21,22 +22,37 @@ class Api {
   String? _token;
   Map<String, dynamic>? user;
 
+  /// Dipanggil saat server menolak token yang tersimpan.
+  void Function()? onExpired;
+
   Map<String, String> get _headers => {
         'Accept': 'application/json',
         if (_token != null) 'Authorization': 'Bearer $_token',
       };
 
   Future<dynamic> _send(String method, String path,
-      [Map<String, String>? body]) async {
-    final request = http.Request(method, Uri.parse('$apiUrl/api$path'))
-      ..headers.addAll(_headers);
-    if (body != null) request.bodyFields = body;
-
+      {Map<String, String>? body, Map<String, String>? files}) async {
+    final uri = Uri.parse('$apiUrl/api$path');
     final http.Response response;
     final dynamic data;
     try {
+      final http.BaseRequest request;
+      if (files != null && files.isNotEmpty) {
+        final multipart = http.MultipartRequest(method, uri)
+          ..fields.addAll(body ?? {});
+        for (final file in files.entries) {
+          multipart.files
+              .add(await http.MultipartFile.fromPath(file.key, file.value));
+        }
+        request = multipart;
+      } else {
+        final plain = http.Request(method, uri);
+        if (body != null) plain.bodyFields = body;
+        request = plain;
+      }
+      request.headers.addAll(_headers);
       response = await http.Response.fromStream(
-          await request.send().timeout(const Duration(seconds: 15)));
+          await request.send().timeout(const Duration(seconds: 30)));
       data = jsonDecode(response.body);
     } on TimeoutException {
       throw ApiException('Server tidak merespons. Coba lagi.');
@@ -45,6 +61,11 @@ class Api {
     } on Exception {
       throw ApiException('Tidak bisa terhubung ke server.');
     }
+    if (response.statusCode == 401 && _token != null) {
+      await _clearSession();
+      onExpired?.call();
+      throw ApiException('Sesi berakhir. Silakan masuk lagi.');
+    }
     if (response.statusCode >= 400) {
       final message = data is Map ? data['message'] ?? data['error'] : null;
       throw ApiException('${message ?? 'Permintaan gagal.'}');
@@ -52,10 +73,33 @@ class Api {
     return data;
   }
 
+  /// Memuat sesi tersimpan. Mengembalikan true jika sudah pernah masuk.
+  Future<bool> restore() async {
+    final prefs = await SharedPreferences.getInstance();
+    final token = prefs.getString('token');
+    final saved = prefs.getString('user');
+    if (token == null || saved == null) return false;
+    _token = token;
+    user = jsonDecode(saved) as Map<String, dynamic>;
+    return true;
+  }
+
+  Future<void> _clearSession() async {
+    _token = null;
+    user = null;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('token');
+    await prefs.remove('user');
+  }
+
   Future<void> _signIn(String path, Map<String, String> body) async {
-    final data = await _send('POST', path, body) as Map<String, dynamic>;
+    final data =
+        await _send('POST', path, body: body) as Map<String, dynamic>;
     _token = data['token'] as String;
     user = data['user'] as Map<String, dynamic>;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('token', _token!);
+    await prefs.setString('user', jsonEncode(user));
   }
 
   Future<void> login(String email, String password) =>
@@ -69,8 +113,7 @@ class Api {
     try {
       await _send('POST', '/logout');
     } finally {
-      _token = null;
-      user = null;
+      await _clearSession();
     }
   }
 
@@ -81,11 +124,25 @@ class Api {
 
   Future<List<Booking>> myBookings() async {
     final data = await _send('GET', '/bookings/user') as List;
-    return data
-        .map((j) => Booking.fromJson(j as Map<String, dynamic>))
-        .toList();
+    final bookings =
+        data.map((j) => Booking.fromJson(j as Map<String, dynamic>)).toList();
+    return bookings.reversed.toList();
   }
 
-  Future<void> book(Map<String, String> fields) =>
-      _send('POST', '/bookings', fields);
+  /// [files] berisi nama isian (ktp_image, sim_image) dan lokasi foto.
+  Future<void> book(Map<String, String> fields, Map<String, String> files) =>
+      _send('POST', '/bookings', body: fields, files: files);
+
+  Future<void> cancel(int bookingId) =>
+      _send('POST', '/bookings/$bookingId/cancel');
+
+  /// Pesanan yang statusnya berubah sejak terakhir dilihat di perangkat ini.
+  Future<List<Booking>> statusChanges(List<Booking> bookings) async {
+    final prefs = await SharedPreferences.getInstance();
+    final key = 'status_${user?['id']}';
+    final old = jsonDecode(prefs.getString(key) ?? '{}') as Map<String, dynamic>;
+    await prefs.setString(
+        key, jsonEncode({for (final b in bookings) '${b.id}': b.status}));
+    return changedBookings(old, bookings);
+  }
 }

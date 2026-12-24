@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../api.dart';
 import '../models.dart';
@@ -24,6 +25,7 @@ class _BookingScreenState extends State<BookingScreen> {
   final _return = TextEditingController();
   final _notes = TextEditingController();
   DateTimeRange? _range;
+  final Map<String, XFile> _files = {};
   bool _driver = false;
   bool _busy = false;
 
@@ -50,6 +52,24 @@ class _BookingScreenState extends State<BookingScreen> {
     if (picked != null && mounted) setState(() => _range = picked);
   }
 
+  Future<void> _pickPhoto(String field) async {
+    final photo = await ImagePicker().pickImage(
+        source: ImageSource.gallery, maxWidth: 1600, imageQuality: 80);
+    if (photo != null && mounted) setState(() => _files[field] = photo);
+  }
+
+  Widget _photoButton(String field, String label) {
+    final photo = _files[field];
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: OutlinedButton.icon(
+        onPressed: () => _pickPhoto(field),
+        icon: Icon(photo == null ? Icons.upload_file : Icons.check),
+        label: Text(photo == null ? label : photo.name),
+      ),
+    );
+  }
+
   Future<void> _submit() async {
     if (!_form.currentState!.validate()) return;
     final range = _range;
@@ -69,8 +89,9 @@ class _BookingScreenState extends State<BookingScreen> {
         'whatsapp': _whatsapp.text.trim(),
         'email': _email.text.trim(),
         'driver_option': _driver ? 'yes' : 'no',
-        'total_price': '$_total',
         'special_notes': _notes.text.trim(),
+      }, {
+        for (final file in _files.entries) file.key: file.value.path,
       });
       if (!mounted) return;
       showMessage(context, 'Pesanan terkirim.');
@@ -122,6 +143,8 @@ class _BookingScreenState extends State<BookingScreen> {
               _field(_pickup, 'Lokasi pengambilan'),
               _field(_return, 'Lokasi pengembalian'),
               _field(_notes, 'Catatan (opsional)', required: false),
+              _photoButton('ktp_image', 'Foto KTP (opsional)'),
+              _photoButton('sim_image', 'Foto SIM (opsional)'),
               SwitchListTile(
                 title: const Text('Dengan sopir'),
                 value: _driver,

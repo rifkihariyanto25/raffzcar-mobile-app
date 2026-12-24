@@ -7,16 +7,17 @@ A Flutter car booking app for RAFFZ CAR 2.0, using the REST API of [raffzcar-adm
 - Register, log in, and log out
 - Car list with price per day and availability
 - Booking form with date range, pickup and return locations, driver option, and total price
-- Booking list with status
+- Optional KTP and SIM photo upload from the gallery
+- Booking list with status, and cancellation while pending
+- Login session kept on the device
+- In-app notice when a booking status changes (checked when the app opens or the booking list loads)
 
-The car list needs a `GET /api/cars` endpoint, which the admin panel does not provide yet.
-
-Not included yet: KTP and SIM photo upload, saved login session, and notifications.
+Not included: push notifications, which need an external service.
 
 ## Tech Stack
 
 - Flutter (Dart SDK 2.18 up to, but not including, 3.0)
-- `http` package
+- `http`, `image_picker`, and `shared_preferences` packages
 
 ## Getting Started
 

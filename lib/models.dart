@@ -21,6 +21,7 @@ class Car {
 }
 
 class Booking {
+  final int id;
   final String carName;
   final String startDate;
   final String endDate;
@@ -28,7 +29,8 @@ class Booking {
   final String status;
 
   Booking.fromJson(Map<String, dynamic> j)
-      : carName = j['car'] == null ? 'Mobil' : '${j['car']['nama_mobil']}',
+      : id = j['id'] as int,
+        carName = j['car'] == null ? 'Mobil' : '${j['car']['nama_mobil']}',
         startDate = '${j['start_date']}'.split('T').first,
         endDate = '${j['end_date']}'.split('T').first,
         totalPrice = int.parse('${j['total_price']}'),
@@ -44,6 +46,13 @@ class Booking {
     return labels[status] ?? status;
   }
 }
+
+/// Pesanan yang pernah dilihat ([old]: id ke status) dan kini berbeda statusnya.
+List<Booking> changedBookings(
+        Map<String, dynamic> old, List<Booking> bookings) =>
+    bookings
+        .where((b) => old['${b.id}'] != null && old['${b.id}'] != b.status)
+        .toList();
 
 /// Hari sewa dihitung inklusif: ambil dan kembali di hari yang sama = 1 hari.
 int rentalDays(DateTime start, DateTime end) {

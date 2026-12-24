@@ -16,6 +16,63 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int _tab = 0;
+  int _version = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    // Periksa perubahan status sekali saat aplikasi dibuka.
+    widget.api.myBookings().then(_notify).catchError((_) {});
+  }
+
+  Future<void> _notify(List<Booking> bookings) async {
+    final changed = await widget.api.statusChanges(bookings);
+    if (!mounted || changed.isEmpty) return;
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Status pesanan berubah'),
+        content: Text(changed
+            .map((b) => '${b.carName}, ${b.startDate}: ${b.statusLabel}')
+            .join('\n')),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Tutup')),
+        ],
+      ),
+    );
+  }
+
+  Future<List<Booking>> _loadBookings() async {
+    final bookings = await widget.api.myBookings();
+    await _notify(bookings);
+    return bookings;
+  }
+
+  Future<void> _cancel(Booking b) async {
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        content: Text('Batalkan pesanan ${b.carName}?'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Tidak')),
+          TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Batalkan pesanan')),
+        ],
+      ),
+    );
+    if (sure != true) return;
+    try {
+      await widget.api.cancel(b.id);
+      if (mounted) setState(() => _version++);
+    } on ApiException catch (e) {
+      if (mounted) showMessage(context, e.message);
+    }
+  }
 
   Future<void> _logout() async {
     try {
@@ -72,6 +129,10 @@ class _HomeScreenState extends State<HomeScreen> {
         subtitle: Text(
             '${b.startDate} sampai ${b.endDate}\n${rupiah(b.totalPrice)}\n${b.statusLabel}'),
         isThreeLine: true,
+        trailing: b.status == 'pending'
+            ? TextButton(
+                onPressed: () => _cancel(b), child: const Text('Batalkan'))
+            : null,
       ),
     );
   }
@@ -97,8 +158,8 @@ class _HomeScreenState extends State<HomeScreen> {
               emptyText: 'Belum ada mobil.',
             )
           : RemoteList<Booking>(
-              key: const ValueKey('bookings'),
-              load: widget.api.myBookings,
+              key: ValueKey('bookings$_version'),
+              load: _loadBookings,
               itemBuilder: _booking,
               emptyText: 'Belum ada pesanan.',
             ),
