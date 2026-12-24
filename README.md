@@ -18,12 +18,12 @@ A Flutter car booking app for RAFFZ CAR 2.0. It is designed to let customers boo
 Prerequisites: Flutter with a compatible Dart SDK.
 
 ```bash
-git clone https://github.com/rifkihariyanto25/Aplikasi-RAFFZCAR.git
-cd Aplikasi-RAFFZCAR
+git clone https://github.com/rifkihariyanto25/raffzcar-mobile-app.git
+cd raffzcar-mobile-app
 flutter pub get
 flutter run
 ```
 
 ## Notes
 
-- The admin panel and API are available in [AdminPanel-RAFFZCAR](https://github.com/rifkihariyanto25/AdminPanel-RAFFZCAR).
+- The admin panel and API are available in [raffzcar-admin-panel](https://github.com/rifkihariyanto25/raffzcar-admin-panel).
