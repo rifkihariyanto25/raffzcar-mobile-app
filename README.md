@@ -1,16 +1,29 @@
-# raffzcarlagi
+# Aplikasi RAFFZ CAR 2.0
 
-A new Flutter project.
+Aplikasi pemesanan mobil RAFFZ CAR 2.0 berbasis Flutter. Aplikasi ini dirancang agar pelanggan dapat memesan mobil, melacak status, dan melihat riwayat transaksi. Repositori ini masih berada pada tahap awal dan berisi kerangka dasar aplikasi.
 
-## Getting Started
+## Fitur yang Direncanakan
 
-This project is a starting point for a Flutter application.
+- Pemesanan mobil
+- Pelacakan status pemesanan
+- Riwayat transaksi
+- Notifikasi
 
-A few resources to get you started if this is your first Flutter project:
+## Teknologi
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+- Flutter (Dart SDK 2.18 sampai sebelum 3.0)
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## Cara Menjalankan
+
+Prasyarat: Flutter dengan Dart SDK yang sesuai.
+
+```bash
+git clone https://github.com/rifkihariyanto25/Aplikasi-RAFFZCAR.git
+cd Aplikasi-RAFFZCAR
+flutter pub get
+flutter run
+```
+
+## Catatan
+
+- Panel admin dan API tersedia di [AdminPanel-RAFFZCAR](https://github.com/rifkihariyanto25/AdminPanel-RAFFZCAR).
